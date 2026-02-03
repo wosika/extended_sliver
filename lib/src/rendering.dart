@@ -440,25 +440,8 @@ class RenderSliverToNestedScrollBoxAdapter
       to: trailingScrollOffset,
     );
 
-    final AxisDirection effectiveDirection =
-        applyGrowthDirectionToAxisDirection(
-            constraints.axisDirection, constraints.growthDirection);
-
-    // In reverse mode, use viewportMainAxisExtent as child layout extent,
-    // then offset it upward to prevent overlap with previous slivers.
-    // In normal mode, use viewportMainAxisExtent for better scrolling experience.
     final double childLayoutExtent =
         min(childExtent, constraints.viewportMainAxisExtent);
-
-    // Debug log
-    print('=== SliverToNestedScrollBoxAdapter performLayout ===');
-    print('effectiveDirection: $effectiveDirection');
-    print('scrollOffset: ${constraints.scrollOffset}');
-    print('remainingPaintExtent: ${constraints.remainingPaintExtent}');
-    print('viewportMainAxisExtent: ${constraints.viewportMainAxisExtent}');
-    print('childExtent: $childExtent');
-    print('paintExtent: $paintExtent');
-    print('childLayoutExtent: $childLayoutExtent');
 
     if (childLayoutExtent > 0 &&
         (!child!.hasSize || child!.size.height != childLayoutExtent)) {
@@ -468,28 +451,18 @@ class RenderSliverToNestedScrollBoxAdapter
       );
 
       child!.layout(childConstraints, parentUsesSize: true);
-      print('child laid out with height: ${child!.size.height}');
     }
-
-    // Calculate layoutExtent - this determines how much space this sliver
-    // takes up in the layout, affecting the position of subsequent slivers
-    final double layoutExtent = math.min(paintExtent, constraints.remainingPaintExtent);
 
     final double estimatedMaxScrollOffset = childExtent;
     geometry = SliverGeometry(
       scrollExtent: estimatedMaxScrollOffset,
       paintExtent: paintExtent,
-      layoutExtent: layoutExtent,
       cacheExtent: cacheExtent,
       maxPaintExtent: estimatedMaxScrollOffset,
-      // Conservative to avoid flickering away the clip during scroll.
       hasVisualOverflow: constraints.scrollOffset > 0.0,
     );
 
     setChildParentData(child!, constraints, geometry!);
-    print('geometry.paintExtent: ${geometry!.paintExtent}');
-    print('geometry.layoutExtent: ${geometry!.layoutExtent}');
-    print('=========================================');
   }
 
   @override
@@ -512,40 +485,32 @@ class RenderSliverToNestedScrollBoxAdapter
       }
     }
 
-    // Debug log for paint
-    if (child != null) {
-      final SliverPhysicalParentData childParentData =
-          child!.parentData! as SliverPhysicalParentData;
-      print('=== SliverToNestedScrollBoxAdapter paint ===');
-      print('offset (sliver position): $offset');
-      print('childParentData.paintOffset: ${childParentData.paintOffset}');
-      print('child.size: ${child!.size}');
-      print('geometry.paintExtent: ${geometry!.paintExtent}');
-      print('final child position: ${offset + childParentData.paintOffset}');
-      print('child bottom: ${offset.dy + childParentData.paintOffset.dy + child!.size.height}');
-      print('=========================================');
-    }
-
-    // Use ClipRect to ensure child doesn't paint outside its bounds
-    // This is especially important for Platform Views like WebView
     if (child != null && geometry!.visible) {
       final SliverPhysicalParentData childParentData =
           child!.parentData! as SliverPhysicalParentData;
 
-      final Rect clipRect = Offset.zero & Size(
-        constraints.crossAxisExtent,
-        geometry!.paintExtent,
-      );
+      final AxisDirection effectiveDirection =
+          applyGrowthDirectionToAxisDirection(
+              constraints.axisDirection, constraints.growthDirection);
 
-      context.pushClipRect(
-        needsCompositing,
-        offset,
-        clipRect,
-        (PaintingContext context, Offset offset) {
-          context.paintChild(child!, offset + childParentData.paintOffset);
-        },
-        clipBehavior: Clip.hardEdge,
-      );
+      // In reverse mode, use ClipRect to prevent child from painting
+      // outside its bounds (important for Platform Views like WebView)
+      if (effectiveDirection == AxisDirection.up) {
+        final Rect clipRect = Offset.zero &
+            Size(constraints.crossAxisExtent, geometry!.paintExtent);
+
+        context.pushClipRect(
+          needsCompositing,
+          offset,
+          clipRect,
+          (PaintingContext context, Offset offset) {
+            context.paintChild(child!, offset + childParentData.paintOffset);
+          },
+          clipBehavior: Clip.hardEdge,
+        );
+      } else {
+        context.paintChild(child!, offset + childParentData.paintOffset);
+      }
     }
   }
 
@@ -562,13 +527,11 @@ class RenderSliverToNestedScrollBoxAdapter
     switch (applyGrowthDirectionToAxisDirection(
         constraints.axisDirection, constraints.growthDirection)) {
       case AxisDirection.up:
-        // In reverse mode, we need to offset child upward by the height of
-        // previous slivers (like Header) to prevent overlap.
-        // The offset is: viewportMainAxisExtent - remainingPaintExtent
+        // In reverse mode, offset child upward by the height of previous slivers
+        // to prevent overlap. The offset is: viewportMainAxisExtent - remainingPaintExtent
         final double previousSliverExtent =
             constraints.viewportMainAxisExtent - constraints.remainingPaintExtent;
         childParentData.paintOffset = Offset(0.0, -previousSliverExtent);
-        print('AxisDirection.up: previousSliverExtent=$previousSliverExtent, paintOffset=${childParentData.paintOffset}');
         break;
       case AxisDirection.right:
         assert(false, 'not support for RenderSliverToScrollableBoxAdapter');
