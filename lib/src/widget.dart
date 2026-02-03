@@ -135,15 +135,25 @@ class SliverPinnedToBoxAdapter extends SingleChildRenderObjectWidget {
 ///
 class SliverToNestedScrollBoxAdapter extends SingleChildRenderObjectWidget {
   /// Creates a sliver that contains a single nested scrollable box widget.
+  ///
+  /// The [reverse] parameter should match the [CustomScrollView.reverse]
+  /// property when used in a reverse scroll view.
   const SliverToNestedScrollBoxAdapter({
     Key? key,
     Widget? child,
     required this.childExtent,
     required this.onScrollOffsetChanged,
+    this.reverse = false,
   }) : super(key: key, child: child);
 
   final double childExtent;
   final ScrollOffsetChanged onScrollOffsetChanged;
+
+  /// Whether the scroll view scrolls in the reverse direction.
+  ///
+  /// Set this to true when using this adapter inside a
+  /// [CustomScrollView] with `reverse: true`.
+  final bool reverse;
 
   @override
   RenderSliverToNestedScrollBoxAdapter createRenderObject(
@@ -151,13 +161,16 @@ class SliverToNestedScrollBoxAdapter extends SingleChildRenderObjectWidget {
       RenderSliverToNestedScrollBoxAdapter(
         childExtent: childExtent,
         onScrollOffsetChanged: onScrollOffsetChanged,
+        reverse: reverse,
       );
 
   @override
   void updateRenderObject(BuildContext context,
       covariant RenderSliverToNestedScrollBoxAdapter renderObject) {
-    renderObject.childExtent = childExtent;
-    renderObject.onScrollOffsetChanged = onScrollOffsetChanged;
+    renderObject
+      ..childExtent = childExtent
+      ..onScrollOffsetChanged = onScrollOffsetChanged
+      ..reverse = reverse;
   }
 }
 

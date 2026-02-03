@@ -5,6 +5,7 @@
 // ignore_for_file: prefer_const_literals_to_create_immutables,unused_local_variable,unused_import,unnecessary_import
 const List<String> routeNames = <String>[
   'fluttercandies://NestedWebviewDemo',
+  'fluttercandies://ReverseNestedWebviewDemo',
   'fluttercandies://PinnedBox',
   'fluttercandies://PinnedHeader',
   'fluttercandies://demogrouppage',
@@ -31,6 +32,22 @@ class Routes {
   /// [exts] : {group: Nested, order: 0}
   static const String fluttercandiesNestedWebviewDemo =
       'fluttercandies://NestedWebviewDemo';
+
+  /// 'show how to nested webview in reverse customscrollview'
+  ///
+  /// [name] : 'fluttercandies://ReverseNestedWebviewDemo'
+  ///
+  /// [routeName] : 'ReverseNestedWebviewDemo'
+  ///
+  /// [description] : 'show how to nested webview in reverse customscrollview'
+  ///
+  /// [constructors] :
+  ///
+  /// ReverseNestedWebviewDemo : [Key? key]
+  ///
+  /// [exts] : {group: Nested, order: 1}
+  static const String fluttercandiesReverseNestedWebviewDemo =
+      'fluttercandies://ReverseNestedWebviewDemo';
 
   /// 'simple pinned box.'
   ///

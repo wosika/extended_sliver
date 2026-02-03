@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 
 import 'pages/complex/home_page.dart';
 import 'pages/main_page.dart';
+import 'pages/nested/reverse_webview.dart';
 import 'pages/nested/webview.dart';
 import 'pages/simple/pinned_box.dart';
 import 'pages/simple/pinned_header.dart';
@@ -33,6 +34,19 @@ FFRouteSettings getRouteSettings({
         routeName: 'NestedWebviewDemo',
         description: 'show how to nested webview in customscrollview',
         exts: <String, dynamic>{'group': 'Nested', 'order': 0},
+      );
+    case 'fluttercandies://ReverseNestedWebviewDemo':
+      return FFRouteSettings(
+        name: name,
+        arguments: arguments,
+        builder: () => ReverseNestedWebviewDemo(
+          key: asT<Key?>(
+            safeArguments['key'],
+          ),
+        ),
+        routeName: 'ReverseNestedWebviewDemo',
+        description: 'show how to nested webview in reverse customscrollview',
+        exts: <String, dynamic>{'group': 'Nested', 'order': 1},
       );
     case 'fluttercandies://PinnedBox':
       return FFRouteSettings(
