@@ -56,6 +56,7 @@ class ReverseNestedWebviewDemo extends StatelessWidget {
                 reverse: true,
                 controller: scrollController,
                 slivers: <Widget>[
+           
                   if (webViewStatus == WebViewStatus.completed)
                     SliverToBoxAdapter(
                       child: Container(
@@ -78,7 +79,7 @@ class ReverseNestedWebviewDemo extends StatelessWidget {
                       Widget? child,
                     ) {
                       return SliverToNestedScrollBoxAdapter(
-                        reverse: true,
+                     //   reverse: true,
                         childExtent: scrollHeight,
                         onScrollOffsetChanged: (double scrollOffset) {
                           double y = scrollOffset;

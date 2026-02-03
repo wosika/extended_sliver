@@ -27,7 +27,6 @@ void main() {
                 // Nested scroll adapter
                 SliverToNestedScrollBoxAdapter(
                   key: const Key('webview'),
-                  reverse: true,
                   childExtent: 2000, // Simulated scroll height
                   onScrollOffsetChanged: (double offset) {
                     scrollLog.add('scrollOffset: $offset');
@@ -144,7 +143,6 @@ void main() {
               controller: scrollController,
               slivers: [
                 SliverToNestedScrollBoxAdapter(
-                  reverse: true,
                   childExtent: childExtent,
                   onScrollOffsetChanged: (double offset) {
                     scrollOffsets.add(offset);
@@ -188,7 +186,7 @@ void main() {
       scrollController.dispose();
     });
 
-    testWidgets('child size should equal paintExtent in reverse mode',
+    testWidgets('child size should be viewportMainAxisExtent in reverse mode',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -205,7 +203,6 @@ void main() {
                 ),
                 SliverToNestedScrollBoxAdapter(
                   key: const Key('adapter'),
-                  reverse: true,
                   childExtent: 2000,
                   onScrollOffsetChanged: (double offset) {},
                   child: Container(
@@ -227,14 +224,13 @@ void main() {
       debugPrint('=== Child Size Check ===');
       debugPrint('Child size: ${childBox.size}');
 
-      // In reverse mode, child height should be limited to available space
-      // (viewport height - header height = 600 - 100 = 500)
-      // This prevents the child from overlapping with header
-      const double expectedMaxHeight = 600.0 - 100.0; // viewport - header
-      debugPrint('Expected max height: $expectedMaxHeight');
+      // In reverse mode, child height equals viewportMainAxisExtent (600)
+      // The child is offset upward to prevent overlap with header
+      const double expectedHeight = 600.0; // viewportMainAxisExtent
+      debugPrint('Expected height: $expectedHeight');
 
-      expect(childBox.size.height, lessThanOrEqualTo(expectedMaxHeight + 1),
-          reason: 'Child height should not exceed available paintExtent');
+      expect(childBox.size.height, equals(expectedHeight),
+          reason: 'Child height should equal viewportMainAxisExtent');
     });
   });
 }

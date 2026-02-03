@@ -390,9 +390,7 @@ class RenderSliverToNestedScrollBoxAdapter
     RenderBox? child,
     required double childExtent,
     required this.onScrollOffsetChanged,
-    bool reverse = false,
   })  : _childExtent = childExtent,
-        _reverse = reverse,
         super(child: child);
 
   double get childExtent => _childExtent;
@@ -403,16 +401,6 @@ class RenderSliverToNestedScrollBoxAdapter
       return;
     }
     _childExtent = value;
-    markNeedsLayout();
-  }
-
-  bool get reverse => _reverse;
-  bool _reverse;
-  set reverse(bool value) {
-    if (_reverse == value) {
-      return;
-    }
-    _reverse = value;
     markNeedsLayout();
   }
 
@@ -473,45 +461,13 @@ class RenderSliverToNestedScrollBoxAdapter
       final double clampedOffset =
           math.min(constraints.scrollOffset, maxScrollOffset);
 
-      final AxisDirection effectiveDirection =
-          applyGrowthDirectionToAxisDirection(
-              constraints.axisDirection, constraints.growthDirection);
+      final bool isReverse = !_getRightWayUp(constraints);
 
-      // In reverse mode (AxisDirection.up), invert the scroll offset
-      if (effectiveDirection == AxisDirection.up) {
-        onScrollOffsetChanged(maxScrollOffset - clampedOffset);
-      } else {
-        onScrollOffsetChanged(clampedOffset);
-      }
+      // In reverse mode, invert the scroll offset
+      onScrollOffsetChanged(
+          isReverse ? maxScrollOffset - clampedOffset : clampedOffset);
     }
-
-    if (child != null && geometry!.visible) {
-      final SliverPhysicalParentData childParentData =
-          child!.parentData! as SliverPhysicalParentData;
-
-      final AxisDirection effectiveDirection =
-          applyGrowthDirectionToAxisDirection(
-              constraints.axisDirection, constraints.growthDirection);
-
-      // In reverse mode, use ClipRect to prevent child from painting
-      // outside its bounds (important for Platform Views like WebView)
-      if (effectiveDirection == AxisDirection.up) {
-        final Rect clipRect = Offset.zero &
-            Size(constraints.crossAxisExtent, geometry!.paintExtent);
-
-        context.pushClipRect(
-          needsCompositing,
-          offset,
-          clipRect,
-          (PaintingContext context, Offset offset) {
-            context.paintChild(child!, offset + childParentData.paintOffset);
-          },
-          clipBehavior: Clip.hardEdge,
-        );
-      } else {
-        context.paintChild(child!, offset + childParentData.paintOffset);
-      }
-    }
+    super.paint(context, offset);
   }
 
   @override
@@ -527,35 +483,23 @@ class RenderSliverToNestedScrollBoxAdapter
     switch (applyGrowthDirectionToAxisDirection(
         constraints.axisDirection, constraints.growthDirection)) {
       case AxisDirection.up:
-        // In reverse mode, offset child upward by the height of previous slivers
-        // to prevent overlap. The offset is: viewportMainAxisExtent - remainingPaintExtent
-        final double previousSliverExtent =
-            constraints.viewportMainAxisExtent - constraints.remainingPaintExtent;
-        childParentData.paintOffset = Offset(0.0, -previousSliverExtent);
-        break;
-      case AxisDirection.right:
-        assert(false, 'not support for RenderSliverToScrollableBoxAdapter');
-        //childParentData.paintOffset = Offset(-constraints.scrollOffset, 0.0);
+        // Offset child upward by the height of previous slivers to prevent overlap
+        childParentData.paintOffset = Offset(
+            0.0,
+            -(constraints.viewportMainAxisExtent - constraints.remainingPaintExtent));
         break;
       case AxisDirection.down:
-        //childParentData.paintOffset = Offset(0.0, -constraints.scrollOffset);
-        // zmtzawqlp
-
         childParentData.paintOffset = Offset(
             0.0,
             childExtent <= constraints.viewportMainAxisExtent
                 ? -constraints.scrollOffset
                 : min(childExtent - targetEndScrollOffsetForPaint, 0));
         break;
+      case AxisDirection.right:
       case AxisDirection.left:
-        assert(false, 'not support for RenderSliverToScrollableBoxAdapter');
-        // childParentData.paintOffset = Offset(
-        //     -(geometry.scrollExtent -
-        //         (geometry.paintExtent + constraints.scrollOffset)),
-        //     0.0);
+        assert(false, 'Horizontal scroll not supported');
         break;
     }
-    assert(childParentData.paintOffset != null);
   }
 
   @override
@@ -570,7 +514,7 @@ class RenderSliverToNestedScrollBoxAdapter
     assert(constraints.axis != null);
     switch (constraints.axis) {
       case Axis.horizontal:
-        assert(true, 'not support for RenderSliverToScrollableBoxAdapter');
+        assert(false, 'Horizontal scroll not supported');
         if (!rightWayUp) {
           absolutePosition = child.size.width - absolutePosition;
           delta = geometry!.paintExtent - child.size.width - delta;
@@ -589,29 +533,19 @@ class RenderSliverToNestedScrollBoxAdapter
             Offset(absoluteCrossAxisPosition, absolutePosition);
         break;
     }
-    assert(paintOffset != null);
-    assert(transformedPosition != null);
 
-    // Calculate the scroll offset adjustment for hit testing
-    final double scrollOffsetAdjustment;
-    if (rightWayUp) {
-      scrollOffsetAdjustment = constraints.scrollOffset;
-    } else {
-      // In reverse mode, calculate the inverted scroll offset
-      if (childExtent > constraints.viewportMainAxisExtent) {
-        final double maxScrollOffset =
-            childExtent - constraints.viewportMainAxisExtent;
-        scrollOffsetAdjustment =
-            maxScrollOffset - math.min(constraints.scrollOffset, maxScrollOffset);
-      } else {
-        scrollOffsetAdjustment = 0;
-      }
-    }
+    // Calculate scroll offset adjustment (inverted in reverse mode)
+    final double scrollOffsetAdjustment = rightWayUp
+        ? constraints.scrollOffset
+        : (childExtent > constraints.viewportMainAxisExtent
+            ? (childExtent - constraints.viewportMainAxisExtent) -
+                math.min(constraints.scrollOffset,
+                    childExtent - constraints.viewportMainAxisExtent)
+            : 0);
 
     return result.addWithOutOfBandPosition(
       paintOffset: paintOffset,
       hitTest: (BoxHitTestResult result) {
-        // zmtzawqlp
         return child.hitTest(result,
             position: Offset(transformedPosition.dx,
                 transformedPosition.dy - scrollOffsetAdjustment));
